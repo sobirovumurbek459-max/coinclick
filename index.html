@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>ClickCoin — Local (HTML-only)</title>
+<style>
+:root{
+  --bg:#041026; --card:#0e1630; --muted:#9fb0ff; --accent:#7c5cff;
+  --glass: rgba(255,255,255,0.04);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,#02101f,#041026);color:#eaf0ff}
+.app{max-width:980px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-bottom:88px}
+.header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px}
+.brand{font-weight:800;font-size:18px}
+.pills{display:flex;gap:8px;align-items:center}
+.pill{background:var(--glass);padding:8px 12px;border-radius:14px;font-weight:700}
+main{flex:1;padding:12px 16px}
+.screen{display:none}
+.screen.active{display:block}
+.center{display:flex;flex-direction:column;align-items:center;gap:12px}
+.coin-btn{width:68vw;max-width:420px;aspect-ratio:1/1;border-radius:50%;display:grid;place-items:center;font-size:clamp(36px,10vw,88px);cursor:pointer;border:10px solid rgba(255,255,255,0.04);box-shadow:0 14px 40px rgba(0,0,0,0.5);background:radial-gradient(circle at 25% 25%, #fff7b2,#ffd24d)}
+.energy-bar{width:86%;max-width:420px;height:18px;background:#122030;border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,0.03);display:flex}
+.energy-fill{height:100%;background:linear-gradient(90deg,#ffdd55,#7cffb0);transition:width .25s linear}
+.card{background:rgba(14,22,48,0.9);padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);margin-bottom:12px}
+.small{font-size:13px;color:var(--muted)}
+.shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:720px){.shop-grid{grid-template-columns:repeat(3,1fr)}}
+.btn{padding:8px 10px;border-radius:10px;border:0;cursor:pointer;font-weight:800}
+.btn.primary{background:linear-gradient(180deg,var(--accent),#613bff);color:#06102a}
+.btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.03);color:#e8f0ff}
+.leader{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed rgba(255,255,255,0.04)}
+.input{width:100%;padding:10px;border-radius:8px;border:0;background:#09132a;color:#dfe8ff}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:92px;background:#081229;padding:10px 14px;border-radius:10px;display:none;z-index:999}
+.badge{background:#0b1430;padding:6px 8px;border-radius:10px;font-weight:800}
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;height:72px;background:linear-gradient(180deg,#071428,#071a2a);display:flex;justify-content:space-around;align-items:center;border-top:1px solid rgba(255,255,255,0.03);z-index:30}
+.bottom-nav button{background:none;border:0;color:#eaf0ff;font-weight:800;padding:10px 8px;cursor:pointer;font-size:14px}
+.spinner-wheel{width:100%;max-width:360px;margin:12px auto;display:flex;justify-content:center;align-items:center}
+.wheel{width:260px;height:260px;border-radius:50%;position:relative;border:6px solid rgba(255,255,255,0.03);overflow:hidden;background:conic-gradient(#ffd86b 0 36deg,#ffb84d 36deg 72deg,#ffd86b 72deg 108deg,#ffb84d 108deg 144deg,#ffd86b 144deg 180deg,#ffb84d 180deg 216deg,#ffd86b 216deg 252deg,#ffb84d 252deg 288deg,#ffd86b 288deg 324deg,#ffb84d 324deg 360deg);transition: transform 3s cubic-bezier(.2,.9,.2,1);}
+.wheel .center{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-weight:900;color:#06102a}
+@media(max-width:360px){.coin-btn{width:84vw}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="brand">ClickCoin — Local</div>
+    <div class="pills">
+      <div class="pill">🪙 <span id="uiCoins">0</span></div>
+      <div class="pill">⚡ <span id="uiEnergy">0</span></div>
+    </div>
+  </div>
+
+  <main>
+    <!-- HOME -->
+    <section id="home" class="screen active">
+      <div class="center">
+        <div class="small">Player: <b id="uiName">Guest</b></div>
+        <button id="coinBtn" class="coin-btn" aria-label="tap">🟡</button>
+        <div style="width:86%;display:flex;flex-direction:column;align-items:center">
+          <div class="energy-bar" aria-label="energy">
+            <div id="energyFill" class="energy-fill" style="width:100%"></div>
+          </div>
+          <div class="small" style="margin-top:6px">Energy: <span id="uiEnergyVal">100</span>/<span id="uiMaxEnergy">100</span></div>
+        </div>
+        <div style="width:86%;display:flex;gap:8px;justify-content:center;margin-top:8px">
+          <button id="openShop" class="btn primary">Shop</button>
+          <button id="openGift" class="btn ghost">Giftbox</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHOP -->
+    <section id="shop" class="screen">
+      <h3>Shop</h3>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:800">Tap Upgrade</div>
+            <div class="small">Increase coins per tap</div>
+          </div>
+          <div style="text-align:right">
+            <div class="badge" id="priceTap">20</div>
+            <div style="margin-top:8px"><button id="buyTap" class="btn primary">Buy</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>Auto Bot & Regen</h4>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div style="flex:1">
+            <div class="small">Auto-bot (adds coins/sec)</div>
+            <div class="small-muted">Cost: <span id="priceBot">200</span></div>
+            <button id="buyBot" class="btn primary" style="margin-top:8px">Buy</button>
+          </div>
+          <div style="flex:1">
+            <div class="small">Energy Regen Speed</div>
+            <div class="small-muted">Cost: <span id="priceRegen">5000</span></div>
+            <button id="buyRegen" class="btn primary" style="margin-top:8px">Buy</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>Energy Mirror</h4>
+        <div class="small">Reduces tap energy cost / increases regen effect</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+          <div class="badge" id="priceMirror">15000</div>
+          <button id="buyMirror" class="btn primary">Buy</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>Skins</h4>
+        <div id="skinsGrid" class="shop-grid"></div>
+      </div>
+    </section>
+
+    <!-- GIFTBOX -->
+    <section id="giftbox" class="screen">
+      <h3>Gift Boxes</h3>
+      <div id="giftGrid" class="shop-grid"></div>
+
+      <div class="card" style="margin-top:12px">
+        <h4>Spinner (10,000 coin)</h4>
+        <div class="spinner-wheel">
+          <div id="wheel" class="wheel"><div class="center">SPIN</div></div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center">
+          <button id="spinBtn" class="btn primary">Spin (10,000)</button>
+          <div id="spinResult" class="small" style="align-self:center"></div>
+        </div>
+      </div>
+
+      <div class="card small" style="margin-top:12px">
+        Free Box available every <b>6 hours</b>.
+      </div>
+    </section>
+
+    <!-- SETTINGS (keeps minimal) -->
+    <section id="settings" class="screen">
+      <h3>Settings</h3>
+      <div class="card small">This is a local demo. No server required.</div>
+    </section>
+  </main>
+
+  <div class="bottom-nav">
+    <button class="nav-btn" data-screen="home">🏠</button>
+    <button class="nav-btn" data-screen="shop">🛒</button>
+    <button class="nav-btn" data-screen="giftbox">🎁</button>
+    <button class="nav-btn" data-screen="settings">⚙️</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* ===== CONFIG - no server ===== */
+const KEY = 'clickcoin_local_v1';
+
+/* ===== Default state ===== */
+function defaultState(){
+  return {
+    name: 'Guest' + Math.floor(Math.random()*9000+1000),
+    coins: 0,
+    totalEarned: 0,
+    perTap: 1,
+    tapLevel: 0,
+    maxEnergy: 100,
+    energy: 100,
+    energyRegenPerSec: 0.25,
+    energyMirror: 1, // reduces cost/increases regen
+    bots: { level:0, cps:0 },
+    prices: { tap:20, bot:200, regen:5000, mirror:15000, spin:10000 },
+    skinsOwned: ['classic'],
+    skin: 'classic',
+    giftLastOpen: {},
+    lastFreeBox: 0
+  };
+}
+let S = loadState();
+
+/* ===== Helpers ===== */
+function loadState(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    return raw ? Object.assign(defaultState(), JSON.parse(raw)) : defaultState();
+  }catch(e){ return defaultState(); }
+}
+function saveState(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+function showToast(msg, t=1500){ const el = document.getElementById('toast'); el.textContent = msg; el.style.display = 'block'; setTimeout(()=> el.style.display = 'none', t); }
+function fmt(n){ if(n>=1e9) return (n/1e9).toFixed(2)+'B'; if(n>=1e6) return (n/1e6).toFixed(2)+'M'; if(n>=1e3) return (n/1e3).toFixed(2)+'K'; return Math.floor(n).toString(); }
+function now(){ return Date.now(); }
+
+/* ===== Game data ===== */
+const SKINS = [
+  {id:'classic', name:'Classic', price:0, icon:'◉', bonus:{tap:1, energy:1}},
+  {id:'bronze',  name:'Bronze',  price:2000, icon:'B', bonus:{tap:1.05, energy:1}},
+  {id:'silver',  name:'Silver',  price:8000, icon:'S', bonus:{tap:1.12, energy:1}},
+  {id:'gold',    name:'Gold',    price:25000, icon:'G', bonus:{tap:1.5, energy:1.5}},
+  {id:'plat',    name:'Platinum',price:120000, icon:'P', bonus:{tap:1.9, energy:2}},
+  {id:'saph',    name:'Sapphire',price:350000, icon:'◆', bonus:{tap:2.5, energy:2.5}},
+  {id:'emer',    name:'Emerald', price:800000, icon:'♦', bonus:{tap:3.2, energy:3}},
+  {id:'obs',     name:'Obsidian',price:2000000,icon:'●', bonus:{tap:4.5, energy:4}},
+  {id:'myth',    name:'Mythic',  price:10000000,icon:'✦', bonus:{tap:6, energy:5}}
+];
+
+const GIFTBOXES = [
+  {id:0,name:'Box A',price:5000,baseMax:5000},
+  {id:1,name:'Box B',price:20000,baseMax:20000},
+  {id:2,name:'Box C',price:50000,baseMax:50000},
+  {id:3,name:'Box D',price:100000,baseMax:100000},
+  {id:4,name:'Box E',price:500000,baseMax:500000},
+  {id:5,name:'Box F',price:2000000,baseMax:2000000},
+  {id:6,name:'Box G',price:8000000,baseMax:8000000},
+  {id:7,name:'Box H',price:25000000,baseMax:25000000},
+  {id:8,name:'Box I',price:50000000,baseMax:50000000},
+  {id:9,name:'Box J',price:100000000,baseMax:100000000}
+];
+
+/* ===== UI refs ===== */
+const ui = {
+  coins: document.getElementById('uiCoins'),
+  energy: document.getElementById('uiEnergy'),
+  energyVal: document.getElementById('uiEnergyVal'),
+  energyFill: document.getElementById('energyFill'),
+  coinBtn: document.getElementById('coinBtn'),
+  skinsGrid: document.getElementById('skinsGrid'),
+  giftGrid: document.getElementById('giftGrid'),
+  wheel: document.getElementById('wheel'),
+  spinBtn: document.getElementById('spinBtn'),
+  spinResult: document.getElementById('spinResult'),
+  priceTap: document.getElementById('priceTap'),
+  priceBot: document.getElementById('priceBot'),
+  priceRegen: document.getElementById('priceRegen'),
+  priceMirror: document.getElementById('priceMirror'),
+  openShop: document.getElementById('openShop'),
+  openGift: document.getElementById('openGift')
+};
+
+/* ===== UI update ===== */
+function getSkinBonus(){ const s=SKINS.find(x=>x.id===S.skin); return s? s.bonus : {tap:1,energy:1}; }
+function updateUI(){
+  ui.coins.textContent = fmt(S.coins);
+  ui.energy.textContent = Math.floor(S.energy);
+  ui.energyVal.textContent = Math.floor(S.energy);
+  const pct = Math.max(0, Math.min(100, (S.energy/S.maxEnergy)*100));
+  ui.energyFill.style.width = pct + '%';
+  document.getElementById('uiName').textContent = S.name;
+  ui.priceTap.textContent = S.prices.tap;
+  ui.priceBot.textContent = S.prices.bot;
+  ui.priceRegen.textContent = S.prices.regen;
+  ui.priceMirror.textContent = S.prices.mirror;
+  saveState();
+}
+
+/* ===== Click logic ===== */
+ui.coinBtn.addEventListener('click', ()=>{
+  if(S.energy <= 0){ showToast('Energiya tugadi'); return; }
+  const bonus = getSkinBonus();
+  const gain = S.perTap * bonus.tap;
+  S.coins += gain; S.totalEarned += gain;
+  const energyCost = (1 / (S.energyMirror || 1));
+  S.energy = Math.max(0, S.energy - energyCost);
+  ui.coinBtn.style.transform = 'scale(.96)'; setTimeout(()=> ui.coinBtn.style.transform = '', 90);
+  updateUI();
+});
+
+/* ===== Shop actions ===== */
+document.getElementById('buyTap').addEventListener('click', ()=>{
+  const price = S.prices.tap;
+  if(S.coins < price){ showToast("Ko'proq coin kerak"); return; }
+  S.coins -= price; S.perTap += 1; S.tapLevel += 1; S.prices.tap = Math.ceil(S.prices.tap * 1.6);
+  showToast('Tap kuchi oshdi'); updateUI();
+});
+document.getElementById('buyBot').addEventListener('click', ()=>{
+  const price = S.prices.bot;
+  if(S.coins < price){ showToast("Ko'proq coin kerak"); return; }
+  S.coins -= price; S.bots.level += 1; S.bots.cps += 5 * S.bots.level; S.prices.bot = Math.ceil(S.prices.bot * 2.4);
+  showToast('Auto-bot o‘rnatildi'); updateUI();
+});
+document.getElementById('buyRegen').addEventListener('click', ()=>{
+  const price = S.prices.regen;
+  if(S.coins < price){ showToast("Ko'proq coin kerak"); return; }
+  S.coins -= price; S.energyRegenPerSec += 0.5; S.prices.regen = Math.ceil(S.prices.regen * 2.2);
+  showToast('Energy regen oshdi'); updateUI();
+});
+document.getElementById('buyMirror').addEventListener('click', ()=>{
+  const price = S.prices.mirror;
+  if(S.coins < price){ showToast("Ko'proq coin kerak"); return; }
+  S.coins -= price; S.energyMirror = Math.min(5, (S.energyMirror || 1) + 0.5); S.prices.mirror = Math.ceil(S.prices.mirror * 2.5);
+  showToast('Energy mirror o‘rnatildi'); updateUI();
+});
+
+/* ===== Skins rendering ===== */
+function renderSkins(){
+  ui.skinsGrid.innerHTML = '';
+  SKINS.forEach(s=>{
+    const owned = S.skinsOwned.includes(s.id);
+    const div = document.createElement('div'); div.className='card';
+    div.innerHTML = `<div style="display:flex;align-items:center;gap:10px">
+      <div style="width:64px;height:64px;border-radius:12px;display:grid;place-items:center;background:${s.price? '#ffd24d':'#999'};color:#06102a;font-weight:900">${s.icon||s.name[0]}</div>
+      <div style="flex:1"><div style="font-weight:800">${s.name}</div><div class="small">${s.price>0?fmt(s.price)+' coins':'Free'}</div><div class="small">Bonus x${s.bonus.tap} click</div></div>
+      <div style="text-align:right">${owned?'<div class="small">Owned</div><button class="btn ghost" data-equip="'+s.id+'">Equip</button>':'<div class="badge">'+fmt(s.price)+'</div><button class="btn primary" data-buy="'+s.id+'">Buy</button>'}</div>
+    </div>`;
+    ui.skinsGrid.appendChild(div);
+  });
+  ui.skinsGrid.querySelectorAll('[data-buy]').forEach(b=> b.addEventListener('click', e=>{
+    const id=e.currentTarget.getAttribute('data-buy'); const sk=SKINS.find(x=>x.id===id);
+    if(!sk) return; if(S.coins < sk.price){ showToast('Ko\'proq coin kerak'); return; }
+    S.coins -= sk.price; S.skinsOwned.push(id); showToast(sk.name+' sotib olindi'); updateUI(); renderSkins();
+  }));
+  ui.skinsGrid.querySelectorAll('[data-equip]').forEach(b=> b.addEventListener('click', e=>{
+    const id=e.currentTarget.getAttribute('data-equip'); S.skin=id; showToast('Skin o‘rnatildi'); updateUI();
+  }));
+}
+
+/* ===== Giftboxes rendering & open logic ===== */
+function renderGifts(){
+  ui.giftGrid.innerHTML = '';
+  GIFTBOXES.forEach(box=>{
+    const div = document.createElement('div'); div.className='card';
+    div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+      <div><div style="font-weight:800">${box.name}</div><div class="small">Price: ${fmt(box.price)}</div></div>
+      <div style="text-align:right"><button class="btn primary" data-open="${box.id}">Open</button></div></div>`;
+    ui.giftGrid.appendChild(div);
+  });
+  ui.giftGrid.querySelectorAll('[data-open]').forEach(b=> b.addEventListener('click', e=>{
+    const id=Number(e.currentTarget.getAttribute('data-open')); openBox(id);
+  }));
+}
+function canOpenFreeBox(){
+  const sixHours = 6*60*60*1000;
+  return (now() - (S.lastFreeBox||0)) >= sixHours;
+}
+function openBox(id){
+  const box = GIFTBOXES.find(b=>b.id===id); if(!box) return;
+  if(box.price === 0){
+    if(!canOpenFreeBox()){ showToast('Free box hali mavjud emas'); return; }
+    S.lastFreeBox = now();
+  } else {
+    if(S.coins < box.price){ showToast('Yetarli coin yo‘q'); return; }
+    S.coins -= box.price;
+  }
+  const prize = Math.floor(1 + Math.random() * box.baseMax);
+  S.coins += prize; S.totalEarned += prize; showToast('+'+fmt(prize)); updateUI();
+}
+
+/* ===== Spinner logic ===== */
+ui.spinBtn.addEventListener('click', ()=>{
+  if(S.coins < S.prices.spin){ showToast('Spinner uchun coin yetarli emas'); return; }
+  S.coins -= S.prices.spin; updateUI(); ui.spinResult.textContent = 'Spinning...';
+  // animate wheel
+  const deg = 360*6 + Math.floor(Math.random()*360); // random end rotation
+  ui.wheel.style.transition = 'transform 3s cubic-bezier(.2,.9,.2,1)';
+  ui.wheel.style.transform = 'rotate('+deg+'deg)';
+  setTimeout(()=>{
+    // pick prize
+    const outcomes = [0.5,1,1.5,2,3,5,10];
+    const weights = [30,25,18,12,8,5,2];
+    const total = weights.reduce((a,b)=>a+b,0);
+    let r = Math.random()*total; let pick = 0, acc=0;
+    for(let i=0;i<weights.length;i++){ acc+=weights[i]; if(r<=acc){ pick=i; break; } }
+    const base = 5000;
+    const prize = Math.floor(base * outcomes[pick]);
+    S.coins += prize; S.totalEarned += prize;
+    ui.spinResult.textContent = '+'+fmt(prize);
+    showToast('Spinner: +'+fmt(prize));
+    updateUI();
+    // reset wheel transform smoothly for next spin
+    ui.wheel.style.transition = 'none';
+    ui.wheel.style.transform = 'rotate('+(deg%360)+'deg)';
+    setTimeout(()=>{ ui.wheel.style.transform = 'rotate('+(deg%360)+'deg)'; }, 50);
+  }, 3100);
+});
+
+/* ===== Navigation binding ===== */
+document.querySelectorAll('.nav-btn').forEach(btn=> btn.addEventListener('click', ()=>{
+  const screen = btn.dataset.screen;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(screen).classList.add('active');
+  if(screen==='shop') renderSkins();
+  if(screen==='giftbox') renderGifts();
+}));
+
+/* ===== Init ===== */
+document.getElementById('openShop').addEventListener('click', ()=> document.querySelector('[data-screen="shop"]').click());
+document.getElementById('openGift').addEventListener('click', ()=> document.querySelector('[data-screen="giftbox"]').click());
+
+document.addEventListener('DOMContentLoaded', ()=> {
+  // ensure UI refs ready
+  updateUI(); renderSkins(); renderGifts();
+});
+
+/* ===== Background loop: regen & bots ===== */
+setInterval(()=>{
+  // energy regen (affected by mirror)
+  if(S.energy < S.maxEnergy){
+    S.energy = Math.min(S.maxEnergy, S.energy + S.energyRegenPerSec * (S.energyMirror || 1));
+  }
+  // bots gain
+  if(S.bots.cps > 0){
+    S.coins += S.bots.cps;
+    S.totalEarned += S.bots.cps;
+  }
+  updateUI();
+}, 1000);
+
+</script>
+</body>
+</html>
